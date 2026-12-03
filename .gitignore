@@ -5,6 +5,14 @@ test-results/
 .sites-runtime/
 *.local
 .DS_Store
+.wrangler/
+sync-server/wrangler.jsonc
+.env
+.dev.vars
 # Never commit exported personal backups
 relative-clock-backup*.json
 relative-clock-before-v2*.json
+
+# Local sync configuration and remote data never belong in the public app repository
+.env.*
+relative-clock-sync.json

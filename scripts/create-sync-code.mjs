@@ -1,0 +1,10 @@
+import { randomBytes, hkdfSync, createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+const target = process.argv[2];
+if (!target) throw new Error('请指定仓库外的私密文件绝对路径。');
+const master = randomBytes(32), code = master.toString('base64url');
+const token = Buffer.from(hkdfSync('sha256', master, 'relative-clock-sync-v1', 'authentication', 32)).toString('base64url');
+const authHash = createHash('sha256').update(token).digest('hex');
+writeFileSync(resolve(target), JSON.stringify({ code, invitation: `https://mark-creator1.github.io/relative-clock/#sync=${code}` }, null, 2), { flag: 'wx', mode: 0o600 });
+console.log(`AUTH_HASH=${authHash}`);

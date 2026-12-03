@@ -1,6 +1,6 @@
 import { intervalDuration, mod, validateSchedule } from './time.ts';
 export const SCHEMA_VERSION = 3 as const;
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.2.0';
 export const MAX_BACKUP_BYTES = 8_000_000;
 export const STORAGE_KEY = 'relative-clock.state.v2';
 export const LEGACY_STORAGE_KEY = 'relative-clock.state';
@@ -13,7 +13,10 @@ export interface RestPlan extends RestPeriod { enabled?: boolean }
 export interface Task extends RestPeriod { id: string; name: string; timed?: boolean }
 export interface Settings { personalStartMinutes: number; theme: Theme; soundEnabled: boolean; hapticsEnabled: boolean }
 export interface PersonalDay { id: string; wakeAt: number; startMinutes: number; completedTaskIds: string[]; celebrated: boolean }
-export interface AppData { schemaVersion: typeof SCHEMA_VERSION; revision: number; updatedAt: number; settings: Settings; tasks: Task[]; rest: RestPlan; day: PersonalDay }
+// V2 keeps the complete V1 template library for backup/sync without bringing back its editor.
+export interface Template { id: string; name: string; tasks: { id: string; name: string; durationMinutes: number }[]; createdAt: number; updatedAt: number }
+export interface WakeRecord { id: string; wakeAt: number }
+export interface AppData { schemaVersion: typeof SCHEMA_VERSION; revision: number; updatedAt: number; settings: Settings; tasks: Task[]; rest: RestPlan; day: PersonalDay; templates: Template[]; wakeHistory: WakeRecord[] }
 export const newId = () => crypto.randomUUID();
 const defaults: [string, number, number][] = [
   ['洗漱、早餐', 420, 480], ['粤语 · 词汇、听力', 480, 660], ['健身、午餐', 660, 780], ['阅读、休息', 780, 840],
@@ -24,10 +27,11 @@ export function createDefaults(now = Date.now()): AppData {
     settings: { personalStartMinutes: 420, theme: 'system', soundEnabled: true, hapticsEnabled: true },
     tasks: defaults.map(([name, startMinute, endMinute]) => ({ id: newId(), name, startMinute, endMinute, timed: true })),
     rest: { startMinute: 1380, endMinute: 420, enabled: true },
-    day: { id: newId(), wakeAt: now, startMinutes: 420, completedTaskIds: [], celebrated: false } };
+    day: { id: newId(), wakeAt: now, startMinutes: 420, completedTaskIds: [], celebrated: false }, templates: [], wakeHistory: [] };
 }
 export function startDay(data: AppData, wakeAt = Date.now(), now = Date.now()): void {
   if (!Number.isFinite(wakeAt) || wakeAt > now || wakeAt < Date.UTC(2000, 0, 1)) throw new Error('请选择有效的实际起床时间。');
+  data.wakeHistory = [{ id: data.day.id, wakeAt: data.day.wakeAt }, ...data.wakeHistory.filter(h => h.id !== data.day.id)].slice(0, 30);
   data.day = { id: newId(), wakeAt, startMinutes: data.settings.personalStartMinutes, completedTaskIds: [], celebrated: false };
 }
 export function setCompleted(data: AppData, dayId: string, taskId: string, completed: boolean): boolean {
@@ -55,6 +59,30 @@ function period(value: unknown): RestPeriod {
   requireValue(record(value) && integer(value.startMinute, 0, 1439) && integer(value.endMinute, 0, 1439), '时间表需要有效的开始和结束时间。');
   return { startMinute: value.startMinute, endMinute: value.endMinute };
 }
+export function retainedLegacyData(input: unknown): Pick<AppData, 'templates' | 'wakeHistory'> {
+  requireValue(record(input), '模板和起床记录格式不合法。');
+  const templateInput = input.templates === undefined ? [] : input.templates, historyInput = input.wakeHistory === undefined ? [] : input.wakeHistory;
+  requireValue(Array.isArray(templateInput) && templateInput.length <= 50, '最多支持 50 套备份模板。');
+  const templateIds = new Set<string>();
+  const templates = templateInput.map(t => {
+    requireValue(record(t) && text(t.id) && text(t.name) && timestamp(t.createdAt) && timestamp(t.updatedAt) && !templateIds.has(t.id), '模板记录不合法。');
+    templateIds.add(t.id);
+    requireValue(Array.isArray(t.tasks) && t.tasks.length <= 200, '模板任务不合法。');
+    const ids = new Set<string>();
+    const tasks = t.tasks.map(task => {
+      requireValue(record(task) && text(task.id) && text(task.name) && integer(task.durationMinutes, 1, 10080) && !ids.has(task.id), '模板任务记录不合法。');
+      ids.add(task.id); return { id: task.id, name: task.name, durationMinutes: task.durationMinutes };
+    });
+    return { id: t.id, name: t.name, tasks, createdAt: t.createdAt, updatedAt: t.updatedAt };
+  });
+  requireValue(Array.isArray(historyInput) && historyInput.length <= 30, '起床记录不合法，最多保留 30 次。');
+  const historyIds = new Set<string>();
+  const wakeHistory = historyInput.map(h => {
+    requireValue(record(h) && text(h.id) && timestamp(h.wakeAt) && !historyIds.has(h.id), '起床记录格式不合法。');
+    historyIds.add(h.id); return { id: h.id, wakeAt: h.wakeAt };
+  });
+  return { templates, wakeHistory };
+}
 export function validateData(input: unknown): AppData {
   requireValue(record(input), '备份内容不是有效数据。');
   requireValue(input.schemaVersion === SCHEMA_VERSION, '不支持此数据版本。请保留原文件，并使用对应版本恢复。');
@@ -74,7 +102,7 @@ export function validateData(input: unknown): AppData {
   requireValue(record(d) && text(d.id) && timestamp(d.wakeAt) && integer(d.startMinutes, 0, 1439) && typeof d.celebrated === 'boolean' && Array.isArray(d.completedTaskIds) && d.completedTaskIds.every(id => typeof id === 'string' && ids.has(id)) && new Set(d.completedTaskIds).size === d.completedTaskIds.length, '个人日或任务完成状态不合法。');
   return { schemaVersion: SCHEMA_VERSION, revision: input.revision, updatedAt: input.updatedAt,
     settings: { personalStartMinutes: s.personalStartMinutes, theme: s.theme as Theme, soundEnabled: s.soundEnabled, hapticsEnabled: s.hapticsEnabled },
-    tasks, rest, day: { id: d.id, wakeAt: d.wakeAt, startMinutes: d.startMinutes, completedTaskIds: [...d.completedTaskIds] as string[], celebrated: d.celebrated } };
+    tasks, rest, day: { id: d.id, wakeAt: d.wakeAt, startMinutes: d.startMinutes, completedTaskIds: [...d.completedTaskIds] as string[], celebrated: d.celebrated }, ...retainedLegacyData(input) };
 }
 /** Only migrate the known V1 elapsed-duration schema. Never guess the semantics of unknown wall-clock data. */
 export function migrateData(value: unknown, now = Date.now()): AppData {
@@ -102,6 +130,7 @@ export function migrateData(value: unknown, now = Date.now()): AppData {
     next.day.id = active.id; next.day.wakeAt = active.wakeAt;
   }
   next.revision = integer(value.revision, 0, Number.MAX_SAFE_INTEGER) ? value.revision : 0;
+  Object.assign(next, retainedLegacyData(value));
   return validateData(next);
 }
 export function parseImport(raw: string, now = Date.now()): AppData {

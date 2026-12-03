@@ -258,3 +258,16 @@ input[type="radio"] { width: 18px; min-height: 18px; accent-color: var(--accent)
 .untimed-order { display: flex; justify-content: flex-end; }
 .untimed-order .reorder-tools { flex-direction: row; width: auto; }
 @media (max-width: 400px) { .editor-name-row { gap: 5px; } .time-option { font-size: 11px; padding: 7px 8px; } }
+/* Sync controls live inside the existing advanced section and modal. */
+.sync-row-status { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 5px; line-height: 1.5; }
+.sync-status { font-size: 14px; line-height: 1.7; }
+.sync-code { margin: 22px 0; font-size: 13px; }
+.sync-code summary { cursor: pointer; }
+.sync-code input { box-sizing: border-box; width: 100%; font-size: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; color: inherit; background: transparent; }
+
+/* Optional private-repository sync; keep long status text inside mobile dialogs. */
+.sync-version { padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.sync-version p { margin: 5px 0 10px; font-size: 13px; line-height: 1.6; }
+.sync-conflicts h3 { font-size: 16px; line-height: 1.6; }
+.sync-snapshots { margin-top: 22px; }
+.sync-snapshots summary { cursor: pointer; padding: 12px 0; font-size: 14px; }

@@ -1,8 +1,8 @@
-# V2 维护约定
+# V2.2 维护约定
 
 ## 范围与结构
 
-运行时只有 React，沿用 TypeScript、Vite、原生 CSS、LocalStorage 和静态 PWA。没有动画库、账号、服务端、CDN 或第三方统计。首页视觉由提示词规定的暖白、鼠尾草绿、轻字体和列表组成；新增功能必须重新核对 V2 禁止清单，尤其不再引入模板、统计、倒计时或底部导航。
+前端运行时只有 React，沿用 TypeScript、Vite、原生 CSS、LocalStorage 和静态 PWA。V2.2 增加可选 GitHub 私有仓库同步，没有动画库、应用账号或第三方统计。首页视觉由提示词规定的暖白、鼠尾草绿、轻字体和列表组成；同步入口及状态直接显示在设置页，不引入模板、统计、倒计时或底部导航。
 
 | 文件 | 责任 |
 | --- | --- |
@@ -14,22 +14,31 @@
 | `components/Completion.tsx` | SVG 对勾、短粒子与非遮挡庆祝 |
 | `components/ScheduleEditor.tsx` | 唯一时间表的编辑，稳定 ID 保留 |
 | `hooks.ts` | 后台停止显示刷新、恢复校准、主题外的 PWA 生命周期 |
+| `sync/github-protocol.ts` | 完整备份快照、时间/设备标识、祖先关系、多版本保留 |
+| `sync/github.ts` | 固定 GitHub API、私有性验证、Contents SHA 条件更新、安全错误 |
+| `sync/github-engine.ts` | 本地队列、覆盖快照、冲突选择、前台生命周期与退避 |
+| `components/SyncPanel.tsx` | 本机 Token 配置、状态、断开、版本选择与恢复 |
+| `sync/{protocol,crypto,engine,config}.ts`、`sync-server/` | 原工作区 Cloudflare 草稿，正式入口不加载，保留其独立测试 |
 
 ## 数据和迁移
 
-应用 V2.0.0，结构版本 3；两者不是同一个概念。
+应用 V2.2.0，应用结构版本仍为 3，向后兼容增加 templates / wakeHistory（缺省为空）；GitHub 同步协议为 1。这些版本不是同一个概念。
 
 | key | 内容 |
 | --- | --- |
-| `relative-clock.state.v2` | 当前 V2 状态：设置、唯一时间表、休息、本次个人日 |
+| `relative-clock.state.v2` | 当前 V2 状态：全部设置、时间表、休息、本次个人日、全部旧模板和最近 30 次起床记录 |
 | `relative-clock.previous.v2` | 最近一次覆盖前快照，恢复时与当前互换 |
 | `relative-clock.before-v2` | 第一次升级前的完整原文 |
 | `relative-clock.state` | V1 原入口，只读取迁移，不删除、不写回 |
 | `relative-clock.last-seen` | 设备调时检查点，无任务统计 |
+| `relative-clock.github.credentials.v1` | owner/repo/Token，仅本设备，不进入备份、日志或构建 |
+| `relative-clock.github.state.v1` | 上次基线、待发版本、观测状态、冲突候选、上次成功时间 |
+| `relative-clock.github.device.v1` | 固定本设备随机 ID，不含密钥 |
+| `relative-clock.github.snapshots.v1` | 最近 30 份去重的完整恢复快照，不含 Token |
 
 本次个人日保存 `id / wakeAt / startMinutes / completedTaskIds / celebrated`。完成状态依赖日 ID 和任务 ID，永远不依赖下标或时间段是否已经过去。新一天创建新 ID 并清空状态，钟面回绕不创建新 ID。起始时间设置只用于下一天。
 
-只迁移已验证的 V1 durationMinutes 累计模型及 schema 1 的 independentTaskSnapshot。当前独立日的任务优先于默认模板。用 07:00 作为旧累计区间的参考点，不能对新格式绝对钟面值机械加七小时。V1 中不能容纳在一天内、与休息冲突或不明格式的数据，不猜测、不覆盖；提示保存原文后手动校正。原始的多个模板和历史仅留在备份，不重新引入已移除界面。
+只迁移已验证的 V1 durationMinutes 累计模型及 schema 1 的 independentTaskSnapshot。当前独立日的任务优先于默认模板。用 07:00 作为旧累计区间的参考点，不能对新格式绝对钟面值机械加七小时。V1 中不能容纳在一天内、与休息冲突或不明格式的数据，不猜测、不覆盖；提示保存原文后手动校正。全部原始模板与最近 30 次起床历史进入新状态、备份及同步，但不重新引入模板/统计界面。已迁移的 V2 若缺少字段，则从 untouched 的升级前原文中补回。
 
 导入最大 8MB，任务最多 200 项。每项需要唯一 ID、1–80 字名称及 timed 标记；旧版缺省标记按 true 读取。timed=false 不参与时段判断或冲突，但仍参与完成进度。保留上次起止分钟以供再次启用，显示时完全隐藏。休息的 enabled=false 同样隐藏并退出冲突判断。已启用时间的任务起止不能相同。无时间任务按保存顺序排列，可与定时任务混合；半开区间允许端点相接，跨午夜区间分成两段检查，任务之间及与休息均不得重叠。未知 schema 停止导入。所有字段校验后投影已知属性，名称按 React 文本渲染。
 
@@ -46,6 +55,12 @@
 ## 保存、并发与异常
 
 所有普通编辑读最新状态，支持 Web Locks 时互斥写入；旧编辑器通过 revision 阻止覆盖其他页面更改。当前任务的时间判断与完成集合独立。列表经过 memo 化，时钟每秒刷新不会让整个列表反复重绘；后台停止刷新，恢复直接从 Unix 时间戳计算。
+
+本机修改先持久化，再通过提交事件进入同步队列，远端应用使用 `origin:sync`，避免同步回声。队列保存失败可从主状态与 observed 的差异恢复。空轮询不增加 revision。同步网络使用独立 Web Lock，与本地编辑锁分离，超时或离线不占用本地编辑事务；原生 fetch 保持 globalThis 绑定。
+
+每个完整快照含版本 ID、设备 ID、时间和最多 128 个祖先。仅有因果后继时自动采用新版；并发或无法证明因果时保留多头并暂停覆盖，时间及设备只用于稳定排序。读前和每次写前检查仓库 private/visibility；以 Contents SHA 更新，冲突最多三次重新读取。覆盖前本地快照和原 BACKUP_KEY 均须写入成功；Git 历史保留远端覆盖前内容。断开清除 Token 和队列，正在飞行的旧请求不能重新应用数据或重建连接。
+
+前台 30 秒轮询、本机修改 2 秒触发、同设备至少 30 秒写间隔；后台停止主动轮询。请求体及响应体均受 15 秒 deadline 保护；普通错误退避 30 秒到 5 分钟，服务器 Retry-After/reset 不可通过手动重试绕过。文件最多 900KB、并发候选最多 8 个，超限不截断数据。新配置只存在本地，不使用 VITE_* 或 Actions secrets。完整设置、隐私、故障处理见 [SYNC.md](SYNC.md)。
 
 普通保存失败保留当前内存并提示外部备份；开始新一天、覆盖导入和编辑保存等保护性操作必须先成功备份。无法识别的旧数据仍保留原入口，进入恢复模式，只有显式导入或手动校正才能替换。
 

@@ -14,7 +14,7 @@ export function Modal({ title, children, onClose, sunrise = false }: { title: st
     if (!first) { event.preventDefault(); event.currentTarget.focus(); }
     else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  }} aria-labelledby="dialog-title" onCancel={onClose} onClick={event => {
+  }} aria-labelledby="dialog-title" onCancel={event => { event.preventDefault(); onClose(); }} onClick={event => {
     if (event.target === ref.current) { const r = ref.current.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) onClose(); }
   }}>{sunrise ? <><div className="new-day-symbol"><Icon name="wake" size={32}/></div><h2 id="dialog-title">{title}</h2></> : <div className="modal-header"><h2 id="dialog-title">{title}</h2><button className="icon-button" aria-label="关闭" onClick={onClose}><Icon name="close" size={20}/></button></div>}{children}</dialog>;
 }

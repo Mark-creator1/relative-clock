@@ -1,0 +1,13 @@
+{
+  "name": "relative-clock-sync",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "send_metrics": false,
+  "observability": { "enabled": false },
+  "vars": {
+    "AUTH_HASH": "REPLACE_WITH_SHA256_OF_DERIVED_AUTH_TOKEN",
+    "ALLOWED_ORIGINS": "https://mark-creator1.github.io,http://127.0.0.1:4173,http://localhost:4173"
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "relative-clock-sync", "database_id": "REPLACE_WITH_D1_DATABASE_ID", "migrations_dir": "migrations" }]
+}

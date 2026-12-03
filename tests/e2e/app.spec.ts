@@ -56,6 +56,7 @@ test('new day has a minimal confirmation and keeps the schedule when completion 
 });
 test('custom start applies next day and wake correction preserves completed ids',async({page})=>{
   await seed(page); await page.goto('./'); await page.getByTestId('complete-current').click(); await expect(page.getByTestId('completion-count')).toHaveText('1 / 8 已完成');
+  await expect.poll(async()=>(await state(page)).day.completedTaskIds.length).toBe(1);
   const before=await state(page); await settings(page); await page.getByLabel('个人起始时间',{exact:true}).fill('09:30'); await expect.poll(async()=>(await state(page)).settings.personalStartMinutes).toBe(570);
   await home(page); await expect(page.getByTestId('personal-clock')).toHaveText('09:36'); expect((await state(page)).tasks).toEqual(before.tasks);
   await settings(page); await page.getByText('高级选项',{exact:true}).click(); await page.getByRole('button',{name:'补录实际起床时间',exact:true}).click(); await page.getByLabel('实际起床日期与时间').fill('2026-12-04T20:00');
