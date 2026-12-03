@@ -101,8 +101,9 @@ export class GitHubSyncEngine {
     try {
       let snapshots = this.snapshots();
       for (const entry of entries) {
-        if (snapshots.some(s => sameData(s.data, entry.data))) continue;
-        snapshots = [{ id: crypto.randomUUID(), at: Date.now(), reason: entry.reason, data: validateData(entry.data) }, ...snapshots];
+        const previous = snapshots.find(s => sameData(s.data, entry.data));
+        // A reused recovery point is recent again; don't evict it behind older entries.
+        snapshots = [{ id: previous?.id ?? crypto.randomUUID(), at: Date.now(), reason: entry.reason, data: validateData(entry.data) }, ...snapshots.filter(s => s.id !== previous?.id)];
       }
       this.storage.setItem(SNAPSHOTS_KEY, JSON.stringify(snapshots.slice(0, 30)));
       this.update({ snapshotCount: Math.min(30, snapshots.length) });
@@ -128,11 +129,13 @@ export class GitHubSyncEngine {
   async connect(input: GitHubConfig, use: 'local' | 'remote') {
     if (this.credentials()) throw new Error('请先断开现有连接。');
     const config = validateConfig(input);
+    const generation = ++this.generation, controller = new AbortController(); this.controller = controller;
     // Verify privacy before storing a credential or enabling any upload.
-    await this.transport.read(config, new AbortController().signal);
-    const generation = ++this.generation;
+    await this.transport.read(config, controller.signal);
+    if (generation !== this.generation || controller.signal.aborted) throw new Error('连接已取消。');
     await this.store.commit(draft => {
-      if (generation !== this.generation) throw new Error('连接已取消。');
+      if (generation !== this.generation || controller.signal.aborted) throw new Error('连接已取消。');
+      if (this.credentials()) throw new Error('另一个页面已建立同步连接，请先断开现有连接。');
       this.archive([{ data: draft, reason: '连接同步前' }]);
     }, { origin: 'sync', skipUnchanged: true, afterPersist: current => {
       const state: SyncState = { base: null, pending: use === 'local' ? newVersion(current, this.deviceId()) : null, observed: current, conflicts: [], lastSyncedAt: null, lastUploadedAt: null, lastError: '' };

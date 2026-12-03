@@ -190,6 +190,33 @@ describe('private GitHub synchronization', () => {
     expect(a.store.getSnapshot().data).toEqual(before); expect(a.engine.snapshots().length).toBeGreaterThan(0); expect(a.engine.getSnapshot().connected).toBe(false);
     expect(a.engine.getSnapshot().error).toBe(false);
   });
+  it('disconnect during the connection check cannot recreate the deleted credential', async () => {
+    const a = device(), before = a.store.getSnapshot().data;
+    let unblock!: () => void, started!: () => void;
+    const ready = new Promise<void>(r => { started = r; }), gate = new Promise<void>(r => { unblock = r; });
+    const read = a.cloud.read.bind(a.cloud);
+    a.cloud.read = async () => { started(); await gate; return read(); };
+    const connecting = a.engine.connect(config, 'local');
+    const assertion = expect(connecting).rejects.toThrow('取消');
+    await ready; a.engine.disconnect(); unblock(); await assertion;
+    expect(a.storage.getItem(CREDENTIALS_KEY)).toBeNull(); expect(a.cloud.writes).toBe(0);
+    expect(a.store.getSnapshot().data).toEqual(before);
+  });
+  it('keeps a reused snapshot among the most recent 30 when a new conflict version is archived', async () => {
+    const { a, b } = await pair(); await change(a, 'phone edit'); await change(b, 'mac edit'); await b.engine.sync();
+    const local = a.store.getSnapshot().data;
+    const snapshots = Array.from({ length: 29 }, (_, i) => {
+      const data = structuredClone(local); data.tasks[0].name = `older version ${i}`;
+      return { id: `older-${i}`, at: Date.now() - i, reason: '旧快照', data };
+    });
+    snapshots.push({ id: 'reused-local', at: Date.now() - 1000, reason: '旧快照', data: local });
+    a.storage.setItem(SNAPSHOTS_KEY, JSON.stringify(snapshots));
+    await a.engine.sync();
+    expect(a.engine.getSnapshot().hasConflict).toBe(true);
+    expect(a.engine.snapshots()).toHaveLength(30);
+    expect(a.engine.snapshots().some(s => s.data.tasks[0].name === 'phone edit')).toBe(true);
+    expect(a.engine.snapshots().some(s => s.data.tasks[0].name === 'mac edit')).toBe(true);
+  });
   it('does not claim credential deletion succeeded if browser storage refuses it', async () => {
     const a = device(); await a.engine.connect(config, 'local'); a.storage.failRemove = true;
     expect(() => a.engine.disconnect()).toThrow('未能清除'); expect(a.storage.getItem(CREDENTIALS_KEY)).not.toBeNull();
