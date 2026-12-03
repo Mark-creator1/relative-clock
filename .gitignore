@@ -1,0 +1,9 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+.sites-runtime/
+*.local
+.DS_Store
+# Never commit exported personal backups
+relative-clock-backup*.json

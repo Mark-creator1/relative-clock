@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "相对时钟 · Relative Clock",
+  "short_name": "相对时钟",
+  "description": "什么时候起床，什么时候开始新的一天。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fa",
+  "theme_color": "#397b62",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
