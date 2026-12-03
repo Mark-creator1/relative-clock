@@ -5,7 +5,7 @@ import struct
 import zlib
 
 ROOT = Path(__file__).resolve().parent.parent / 'public' / 'icons'
-BG, FG = (57, 123, 98), (247, 251, 248)
+BG, FG = (116, 142, 99), (247, 247, 242)
 
 def segment_distance(x, y, ax, ay, bx, by):
     t = max(0, min(1, ((x-ax)*(bx-ax)+(y-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2)))

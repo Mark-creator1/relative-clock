@@ -25,19 +25,19 @@ async function versionedServer() {
 test('PWA updates only after approval and keeps all local user data', async ({ page, context }) => {
   const server = await versionedServer();
   try {
-    const now = Date.now(), data = startDay(createDefaults(now), now - 156 * 60_000, now);
-    data.activeDay!.tasks[0].name = '保留这份当天调整'; data.settings.theme = 'dark';
+    const now = Date.now(), data = createDefaults(now); data.day.wakeAt = now - 156 * 60_000;
+    data.tasks[0].name = '保留这份当天调整'; data.settings.theme = 'dark';
     await page.clock.setFixedTime(new Date(now));
     await page.addInitScript(({ key, data }) => { if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(data)); }, { key: STORAGE_KEY, data });
     await page.goto(server.url); await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-    await expect(page.getByRole('button', { name: '更新应用', exact: true })).not.toBeVisible();
+    await expect(page.getByRole('button', { name: '更新', exact: true })).not.toBeVisible();
     server.next();
     await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update(); });
-    await expect(page.getByRole('button', { name: '更新应用', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '更新', exact: true })).toBeVisible();
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY)).toEqual(data);
-    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: '更新应用', exact: true }).click()]);
-    await expect(page.getByTestId('personal-clock')).toHaveText('02:36:00'); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: '更新', exact: true }).click()]);
+    await expect(page.getByTestId('personal-clock')).toHaveText('09:36'); await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY)).toEqual(data);
     await context.setOffline(true); await page.reload(); await expect(page.getByTestId('personal-clock')).toBeVisible();
     expect((await page.evaluate(() => caches.keys())).filter(k => k.includes('qa-'))).toHaveLength(1);
@@ -46,7 +46,7 @@ test('PWA updates only after approval and keeps all local user data', async ({ p
 test('an incomplete new cache cannot replace a working offline version', async ({ page, context }) => {
   const server = await versionedServer();
   try {
-    await page.goto(server.url); await page.getByRole('button', { name: '我刚起床' }).click(); await expect(page.getByRole('dialog')).not.toBeVisible();
+    await page.goto(server.url); await expect(page.getByTestId('personal-clock')).toBeVisible();
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
     server.next(true);
@@ -58,7 +58,7 @@ test('an incomplete new cache cannot replace a working offline version', async (
       }, { once: true }));
       await reg.update(); return status;
     });
-    expect(state).toBe('redundant'); await expect(page.getByRole('button', { name: '更新应用' })).not.toBeVisible();
+    expect(state).toBe('redundant'); await expect(page.getByRole('button', { name: '更新' })).not.toBeVisible();
     await context.setOffline(true); await page.reload(); await expect(page.getByTestId('personal-clock')).toBeVisible();
   } finally { await context.setOffline(false); await server.close(); }
 });

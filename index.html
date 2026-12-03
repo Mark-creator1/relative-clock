@@ -3,13 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f7f8fa" />
-    <meta name="description" content="什么时候起床，什么时候开始新的一天。一个只属于你的私人时钟。" />
+    <meta name="theme-color" content="#F7F7F2" />
+    <meta name="description" content="从 07:00 开始，按自己的时间生活。" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="icon" href="%BASE_URL%icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
+    <script>
+      try {
+        var saved = JSON.parse(localStorage.getItem('relative-clock.state.v2') || localStorage.getItem('relative-clock.state') || 'null');
+        var theme = saved && saved.settings && saved.settings.theme;
+        document.documentElement.dataset.theme = theme === 'dark' || ((!theme || theme === 'system') && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      } catch (_) {}
+    </script>
     <title>相对时钟 · Relative Clock</title>
   </head>
   <body>

@@ -7,3 +7,4 @@ test-results/
 .DS_Store
 # Never commit exported personal backups
 relative-clock-backup*.json
+relative-clock-before-v2*.json

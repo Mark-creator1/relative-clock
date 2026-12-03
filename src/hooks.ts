@@ -2,28 +2,27 @@ import { useEffect, useState } from 'react';
 import { CHECKPOINT_KEY } from './core/model';
 import { hasClockJump } from './core/time';
 export function useClock() {
-  const [now, setNow] = useState(Date.now);
-  const [clockWarning, setClockWarning] = useState('');
+  const [now, setNow] = useState(Date.now), [clockWarning, setClockWarning] = useState('');
   useEffect(() => {
-    let wall = Date.now(), mono = performance.now();
-    try {
-      const last = Number(localStorage.getItem(CHECKPOINT_KEY));
-      if (last > wall + 120_000) setClockWarning('设备时间似乎被回拨。请检查系统日期和时间，或修正实际起床时间。');
-    } catch { /* Persistence is handled separately by the data store. */ }
-    const tick = (resuming = false) => {
+    let wall = Date.now(), mono = performance.now(), timer: ReturnType<typeof setInterval> | null = null;
+    try { if (Number(localStorage.getItem(CHECKPOINT_KEY)) > wall + 120_000) setClockWarning('设备时间似乎被回拨，请检查日期或校正起床时间。'); } catch { /* Store handles persistence warnings. */ }
+    const checkpoint = () => { try { localStorage.setItem(CHECKPOINT_KEY, String(Date.now())); } catch { /* no-op */ } };
+    const tick = (resume = false) => {
       const next = Date.now(), monotonic = performance.now();
-      if (!resuming && document.visibilityState === 'visible' && hasClockJump(wall, next, mono, monotonic)) setClockWarning('检测到设备时间发生变化。请检查系统时间；起床记录没有被重置。');
-      if (next < wall - 120_000) setClockWarning('设备时间似乎被回拨。请检查系统日期和时间，或修正实际起床时间。');
+      if ((!resume && hasClockJump(wall, next, mono, monotonic)) || next < wall - 120_000) setClockWarning('设备时间可能发生变化，请检查或校正起床时间。');
       wall = next; mono = monotonic; setNow(next);
     };
-    const checkpoint = () => { try { localStorage.setItem(CHECKPOINT_KEY, String(Date.now())); } catch { /* no-op */ } };
-    const resume = () => { tick(true); checkpoint(); };
-    const visibility = () => { if (document.visibilityState === 'visible') resume(); else checkpoint(); };
-    const timer = setInterval(() => tick(), 1000), saveTimer = setInterval(checkpoint, 60_000);
-    window.addEventListener('pageshow', resume); window.addEventListener('focus', resume); document.addEventListener('visibilitychange', visibility); window.addEventListener('pagehide', checkpoint);
-    return () => { clearInterval(timer); clearInterval(saveTimer); window.removeEventListener('pageshow', resume); window.removeEventListener('focus', resume); window.removeEventListener('pagehide', checkpoint); document.removeEventListener('visibilitychange', visibility); };
+    const show = () => { tick(true); if (timer) clearInterval(timer); if (document.visibilityState === 'visible') timer = setInterval(() => tick(), 1000); };
+    const visibility = () => { if (document.visibilityState === 'visible') show(); else { if (timer) clearInterval(timer); timer = null; checkpoint(); } };
+    show(); window.addEventListener('pageshow', show); window.addEventListener('focus', show); document.addEventListener('visibilitychange', visibility); window.addEventListener('pagehide', checkpoint);
+    return () => { if (timer) clearInterval(timer); window.removeEventListener('pageshow', show); window.removeEventListener('focus', show); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('pagehide', checkpoint); checkpoint(); };
   }, []);
   return { now, clockWarning, dismissClockWarning: () => setClockWarning('') };
+}
+export function useReducedMotion() {
+  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => { const media = matchMedia('(prefers-reduced-motion: reduce)'), change = () => setReduced(media.matches); media.addEventListener('change', change); return () => media.removeEventListener('change', change); }, []);
+  return reduced;
 }
 export function usePwa() {
   const [offline, setOffline] = useState(!navigator.onLine);

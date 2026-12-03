@@ -34,7 +34,12 @@ jobs:
           else
             export BASE_PATH="/$REPOSITORY/"
           fi
+          echo "BASE_PATH=$BASE_PATH" >> "$GITHUB_ENV"
           npm run build
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium
+      - name: Verify the production application
+        run: npm run test:e2e
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

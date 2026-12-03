@@ -1,106 +1,72 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { copyTasks, createDefaults, startDay } from '../src/core/model';
-import { calendarDayDistance, elapsedMs, formatElapsed, getDayView, getSchedule, hasClockJump, HOUR, MINUTE, parseWakeInput, realTimeLabel, toLocalInput } from '../src/core/time';
-const at = (s: string) => new Date(s).getTime();
-const originTz = process.env.TZ;
-afterEach(() => { process.env.TZ = originTz; });
-describe('timestamp-based personal clock', () => {
-  it.each([
-    ['2026-04-11T07:00:00+08:00', '2026-04-11T09:30:00+08:00', '02:30:00'],
-    ['2026-04-11T15:00:00+08:00', '2026-04-11T17:36:00+08:00', '02:36:00'],
-    ['2026-04-11T20:00:00+08:00', '2026-04-12T02:00:00+08:00', '06:00:00'],
-    ['2026-04-11T07:00:00+08:00', '2026-04-12T09:00:00+08:00', '26:00:00'],
-    ['2026-04-11T07:00:00+08:00', '2026-04-14T09:00:00+08:00', '74:00:00'],
-  ])('%s → %s = %s', (wake, now, expected) => expect(formatElapsed(elapsedMs(at(wake), at(now)))).toBe(expected));
-  it('recalculates directly after a three-hour app closure', () => {
-    const wake = at('2026-04-11T07:00:00Z');
-    expect(elapsedMs(wake, wake + 5 * HOUR) - elapsedMs(wake, wake + 2 * HOUR)).toBe(3 * HOUR);
+import { createDefaults } from '../src/core/model';
+import { containsMinute, currentTask, formatClock, hasClockJump, HOUR, intervalDuration, MINUTE, moveTask, parseClock, parseWakeInput, personalMinute, rangeLabel, sortTasks, validateSchedule } from '../src/core/time';
+const wake = Date.parse('2026-12-04T21:00:00+08:00');
+const originalTimezone = process.env.TZ;
+afterEach(() => { process.env.TZ = originalTimezone; });
+describe('07:00 personal wall clock', () => {
+  it.each([[0,'07:00'],[1,'08:00'],[2,'09:00'],[4,'11:00'],[6,'13:00'],[10,'17:00'],[13,'20:00'],[16,'23:00'],[17,'00:00'],[24,'07:00'],[26,'09:00'],[72,'07:00']])('after %i hours shows %s without creating a new day', (hours, expected) => {
+    const data = createDefaults(wake), id = data.day.id;
+    expect(formatClock(personalMinute(data.day, wake + hours * HOUR))).toBe(expected); expect(data.day.id).toBe(id);
   });
-  it('never produces a negative time or wraps after 24 hours', () => {
-    expect(formatElapsed(elapsedMs(1000, 0))).toBe('00:00:00');
-    expect(formatElapsed(125 * HOUR, false)).toBe('125:00');
+  it('accounts for the wake timestamp seconds exactly', () => {
+    const data = createDefaults(wake + 42_000);
+    expect(formatClock(personalMinute(data.day, wake + MINUTE))).toBe('07:00');
+    expect(formatClock(personalMinute(data.day, wake + MINUTE + 42_000))).toBe('07:01');
   });
-  it('uses actual elapsed time over the spring DST gap', () => {
+  it('recalculates after closure and never relies on an accumulated timer', () => {
+    const data = createDefaults(wake); expect(personalMinute(data.day, wake + 5 * HOUR) - personalMinute(data.day, wake + 2 * HOUR)).toBe(180);
+  });
+  it('supports custom starts and clamps a future wake record without silently rewriting it', () => {
+    const data = createDefaults(wake); data.day.startMinutes = 570;
+    expect(formatClock(personalMinute(data.day, wake + 20 * HOUR))).toBe('05:30');
+    expect(personalMinute(data.day, wake - HOUR)).toBe(570); expect(data.day.wakeAt).toBe(wake);
+  });
+  it('uses absolute elapsed time through spring and fall DST transitions', () => {
+    const data = createDefaults(Date.parse('2026-03-08T01:30:00-05:00'));
+    expect(personalMinute(data.day, Date.parse('2026-03-08T03:30:00-04:00'))).toBe(480);
+    data.day.wakeAt = Date.parse('2026-11-01T01:30:00-04:00');
+    expect(personalMinute(data.day, Date.parse('2026-11-01T01:30:00-05:00'))).toBe(480);
+  });
+  it('rejects invalid local wake dates and distinguishes repeated DST times', () => {
     process.env.TZ = 'America/New_York';
-    const wake = at('2026-03-08T01:30:00-05:00'), now = at('2026-03-08T03:30:00-04:00');
-    expect(formatElapsed(now - wake, false)).toBe('01:00');
-    expect(realTimeLabel(now, wake)).toBe('03:30');
+    expect(() => parseWakeInput('2026-03-08T02:30', wake)).toThrow();
+    expect(parseWakeInput('2026-11-01T01:30', wake, 'later') - parseWakeInput('2026-11-01T01:30', wake)).toBe(HOUR);
+    for (const value of ['', 'oops', '2026-02-30T10:00', '2027-01-01T10:00']) expect(() => parseWakeInput(value, wake)).toThrow();
   });
-  it('uses actual elapsed time across the repeated fall DST hour', () => {
-    const wake = at('2026-11-01T01:30:00-04:00'), now = at('2026-11-01T01:30:00-05:00');
-    expect(formatElapsed(now - wake, false)).toBe('01:00');
-  });
-  it('labels midnight and multiple calendar days correctly, including DST days', () => {
-    process.env.TZ = 'Asia/Shanghai';
-    const wake = at('2026-04-11T20:00:00+08:00');
-    expect(realTimeLabel(wake + 6 * HOUR, wake)).toBe('次日 02:00');
-    expect(realTimeLabel(wake + 48 * HOUR, wake)).toBe('4月13日 20:00');
-    process.env.TZ = 'America/New_York';
-    expect(calendarDayDistance(at('2026-03-09T00:15:00-04:00'), at('2026-03-08T00:15:00-05:00'))).toBe(1);
-  });
-  it('does not change elapsed time when the display timezone changes', () => {
-    const wake = at('2026-04-11T07:00:00Z'), now = wake + 26 * HOUR;
-    process.env.TZ = 'Asia/Shanghai'; const before = formatElapsed(now - wake);
-    process.env.TZ = 'America/Los_Angeles'; expect(formatElapsed(now - wake)).toBe(before);
-  });
-  it('validates local date inputs, future dates and nonexistent DST times', () => {
-    process.env.TZ = 'Asia/Shanghai'; const now = at('2026-04-11T17:36:00+08:00');
-    expect(toLocalInput(parseWakeInput('2026-04-11T15:00', now))).toBe('2026-04-11T15:00');
-    for (const input of ['', 'oops', '2026-02-30T15:00', '2026-04-12T15:00']) expect(() => parseWakeInput(input, now)).toThrow();
-    process.env.TZ = 'America/New_York'; expect(() => parseWakeInput('2026-03-08T02:30', now)).toThrow();
-  });
-  it('allows choosing either occurrence of a repeated local DST time', () => {
-    process.env.TZ = 'America/New_York'; const now = at('2026-11-02T12:00:00Z');
-    expect(parseWakeInput('2026-11-01T01:30', now, 'later') - parseWakeInput('2026-11-01T01:30', now, 'earlier')).toBe(HOUR);
-    process.env.TZ = 'Australia/Lord_Howe';
-    expect(parseWakeInput('2026-04-05T01:45', now, 'later') - parseWakeInput('2026-04-05T01:45', now, 'earlier')).toBe(30 * MINUTE);
-  });
-  it('detects large visible wall-clock jumps without mistaking normal ticks for jumps', () => {
-    expect(hasClockJump(1000, 2000, 10, 1010)).toBe(false);
-    expect(hasClockJump(1000, 3_601_000, 10, 1010)).toBe(true);
-    expect(hasClockJump(200_000, 0, 10, 1010)).toBe(true);
+  it('detects device time jumps', () => {
+    expect(hasClockJump(0, 1000, 0, 1000)).toBe(false); expect(hasClockJump(0, 1_000_000, 0, 1000)).toBe(true);
   });
 });
-describe('schedule projection', () => {
-  const wake = at('2026-04-11T15:00:00+08:00');
-  const day = () => startDay(createDefaults(wake), wake, wake).activeDay!;
-  it('locates the exact task, remaining time and next task', () => {
-    const view = getDayView(day(), wake + 156 * MINUTE);
-    expect(view.current?.task.name).toBe('粤语词汇、听力');
-    expect(view.remaining).toBe(84 * MINUTE);
-    expect(view.next?.task.name).toBe('健身、午餐');
-    expect(view.next?.realStart).toBe(wake + 4 * HOUR);
+describe('explicit wall-clock schedules', () => {
+  it('selects a current task by clock time independently of completion', () => {
+    const data = createDefaults(wake), current = currentTask(data.tasks, data.day, wake + 2 * HOUR)!;
+    expect(current.name).toBe('粤语 · 词汇、听力'); data.day.completedTaskIds.push(current.id);
+    expect(currentTask(data.tasks, data.day, wake + 2 * HOUR)?.id).toBe(current.id);
+    expect(currentTask(data.tasks, data.day, wake + 4 * HOUR)?.name).toBe('健身、午餐');
   });
-  it('switches tasks exactly at the boundary and never marks behavior complete', () => {
-    const view = getDayView(day(), wake + HOUR);
-    expect(view.schedule[0].status).toBe('past');
-    expect(view.schedule[1].status).toBe('current');
-    expect(view.taskProgress).toBe(0);
-    expect(view.schedule[0]).not.toHaveProperty('completed');
+  it('selects cross-midnight tasks on either side of midnight', () => {
+    const task = { id: 'a', name: '阅读', startMinute: 1380, endMinute: 60 };
+    expect(containsMinute(task, 1439)).toBe(true); expect(containsMinute(task, 0)).toBe(true); expect(containsMinute(task, 60)).toBe(false);
+    expect(rangeLabel(task)).toBe('23:00 — 次日 01:00');
   });
-  it('recalculates all real times after a wake correction and keeps the edited tasks', () => {
-    const edited = day(); edited.tasks[0].durationMinutes = 90;
-    const old = getSchedule(edited, wake); edited.wakeAt += 3 * HOUR;
-    const next = getSchedule(edited, wake + 3 * HOUR);
-    next.forEach((s, i) => expect(s.realStart - old[i].realStart).toBe(3 * HOUR));
-    expect(edited.tasks[0].durationMinutes).toBe(90);
+  it('allows gaps and an empty schedule', () => {
+    const data = createDefaults(wake); data.tasks = [];
+    expect(() => validateSchedule(data.tasks, data.rest)).not.toThrow(); expect(currentTask(data.tasks, data.day, wake)).toBeNull();
   });
-  it('retains over-budget tasks while keeping planned bedtime at 16 hours', () => {
-    const edited = day(); edited.tasks = [{ id: 'a', name: '长任务', durationMinutes: 1020 }];
-    const view = getDayView(edited, wake + 16.5 * HOUR);
-    expect(view.overplanned).toBe(HOUR); expect(view.bedtime).toBe(wake + 16 * HOUR);
-    expect(view.current).not.toBeNull(); expect(view.overtime).toBe(.5 * HOUR);
+  it('rejects zero durations, task overlap and rest overlap', () => {
+    const data = createDefaults(wake);
+    expect(() => validateSchedule([{ ...data.tasks[0], endMinute: 420 }], data.rest)).toThrow();
+    expect(() => validateSchedule([{ ...data.tasks[0], endMinute: 500 }, data.tasks[1]], data.rest)).toThrow('重叠');
+    expect(() => validateSchedule([{ ...data.tasks[0], startMinute: 1370, endMinute: 30 }], data.rest)).toThrow('重叠');
   });
-  it('handles an empty plan and finishes without a synthetic task', () => {
-    const edited = day(); edited.tasks = [];
-    const view = getDayView(edited, wake + HOUR);
-    expect(view.current).toBeNull(); expect(view.next).toBeNull(); expect(view.unplanned).toBe(16 * HOUR);
-    expect(getDayView(day(), wake + 26 * HOUR).elapsed).toBe(26 * HOUR);
+  it('sorts relative to the personal start and reorders stable ids while preserving durations', () => {
+    const data = createDefaults(wake), a = data.tasks[0], b = data.tasks[1];
+    const reordered = moveTask(data.tasks, b.id, -1, 420);
+    expect(reordered[0].id).toBe(b.id); expect(reordered[0].startMinute).toBe(420); expect(intervalDuration(reordered[0])).toBe(180);
+    expect(reordered[1].id).toBe(a.id); expect(intervalDuration(reordered[1])).toBe(60);
+    expect(() => validateSchedule(reordered, data.rest)).not.toThrow();
+    expect(sortTasks(data.tasks, 660)[0].id).toBe(data.tasks[2].id);
   });
-  it('owns an independent snapshot for each day', () => {
-    const data = startDay(createDefaults(wake), wake, wake);
-    const original = copyTasks(data.templates[0].tasks);
-    data.activeDay!.tasks[0].name = '临时安排'; data.activeDay!.tasks.reverse();
-    expect(data.templates[0].tasks).toEqual(original);
-  });
+  it.each(['24:00','07:60','7:00','00:00:00',''])('rejects invalid clock input %s', value => expect(() => parseClock(value)).toThrow());
 });

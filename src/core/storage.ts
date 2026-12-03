@@ -1,98 +1,100 @@
-import { BACKUP_KEY, createDefaults, migrateData, STORAGE_KEY, validateData, type AppData } from './model';
+import { BACKUP_KEY, createDefaults, LEGACY_KEY, LEGACY_STORAGE_KEY, migrateData, SCHEMA_VERSION, STORAGE_KEY, validateData, type AppData } from './model';
 export interface StoragePort { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void }
-export interface StoreSnapshot { data: AppData; warning: string; hasBackup: boolean }
-export interface CommitOptions { backup?: boolean; expectedRevision?: number; requirePersistence?: boolean }
+export interface StoreSnapshot { data: AppData; warning: string; hasBackup: boolean; hasLegacy: boolean; recovery: boolean }
+export interface CommitOptions { backup?: boolean; expectedRevision?: number; allowRecovery?: boolean }
 export class DataStore {
   private snapshot: StoreSnapshot;
   private listeners = new Set<() => void>();
-  private memoryOnly = false;
   private queue: Promise<unknown> = Promise.resolve();
+  private memoryOnly = false;
+  private recoverySource: string | null = null;
   constructor(private storage: StoragePort | null) {
-    let data = createDefaults(), warning = '', hasBackup = false;
+    let data = createDefaults(), warning = '', hasBackup = false, hasLegacy = false, recovery = false;
     try {
-      if (!storage) throw new Error('unavailable');
-      const raw = storage.getItem(STORAGE_KEY);
-      hasBackup = !!storage.getItem(BACKUP_KEY);
+      if (!storage) throw new Error();
+      const raw = storage.getItem(STORAGE_KEY) || storage.getItem(LEGACY_STORAGE_KEY);
+      hasBackup = !!storage.getItem(BACKUP_KEY); hasLegacy = !!storage.getItem(LEGACY_KEY);
       if (raw) {
-        try { data = migrateData(JSON.parse(raw)); }
-        catch {
-          // Retain the damaged bytes before allowing recovery writes.
-          storage.setItem('relative-clock.damaged', raw);
-          const backup = storage.getItem(BACKUP_KEY);
-          try { if (!backup) throw new Error(); data = migrateData(JSON.parse(backup)); warning = '本地记录损坏，已从上一次备份恢复。原始记录仍保留在本机。'; }
-          catch { warning = '本地记录损坏，原始内容已保留在本机。请导入备份，或重新设置起床时间。'; }
+        try {
+          const parsed = JSON.parse(raw); data = migrateData(parsed);
+          if (parsed.schemaVersion !== SCHEMA_VERSION) {
+            if (!hasLegacy) storage.setItem(LEGACY_KEY, raw);
+            storage.setItem(BACKUP_KEY, raw); hasLegacy = true; hasBackup = true;
+            storage.setItem(STORAGE_KEY, JSON.stringify(data));
+            warning = '已将旧时间表转换为 07:00 起始，原数据完整保存在高级选项的升级前备份中。';
+          }
+        } catch {
+          // Never overwrite an unrecognized or ambiguous source record.
+          recovery = true; this.recoverySource = raw;
+          try { if (!hasLegacy) storage.setItem(LEGACY_KEY, raw); hasLegacy = true; } catch { /* Source remains at STORAGE_KEY. */ }
+          warning = '旧数据无法安全转换，原记录尚未覆盖。请先下载原数据，再导入备份或手动校正时间表。';
         }
+      } else {
+        storage.setItem(STORAGE_KEY, JSON.stringify(data));
       }
-    } catch { this.memoryOnly = true; warning = '浏览器无法读取本地存储。当前更改仅在此页面保留，请及时导出备份。'; }
-    this.snapshot = { data, warning, hasBackup };
+    } catch { this.memoryOnly = true; warning = '本地存储暂不可用。更改仅留在此页面，请在高级选项中导出备份。'; }
+    this.snapshot = { data, warning, hasBackup, hasLegacy, recovery };
   }
   getSnapshot = () => this.snapshot;
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
-  private emit() { this.listeners.forEach(l => l()); }
+  private emit() { this.listeners.forEach(listener => listener()); }
+  dismissWarning = () => { if (this.memoryOnly || this.snapshot.recovery) return; this.snapshot = { ...this.snapshot, warning: '' }; this.emit(); };
+  legacyRaw(): string | null { try { return this.recoverySource || this.storage?.getItem(LEGACY_KEY) || (this.snapshot.recovery ? this.storage?.getItem(STORAGE_KEY) : null) || null; } catch { return null; } }
   refresh = () => {
     if (this.memoryOnly) return;
     try {
       const raw = this.storage?.getItem(STORAGE_KEY);
-      if (raw) {
-        const data = migrateData(JSON.parse(raw));
-        if (JSON.stringify(data) !== JSON.stringify(this.snapshot.data)) {
-          this.snapshot = { ...this.snapshot, data, hasBackup: !!this.storage?.getItem(BACKUP_KEY) }; this.emit();
-        }
-      } else if (this.snapshot.data.revision > 0 || this.snapshot.data.activeDay) {
-        this.snapshot = { data: createDefaults(), warning: '本地记录已在其他页面或浏览器设置中清除。可以重新设置，或导入备份。', hasBackup: !!this.storage?.getItem(BACKUP_KEY) }; this.emit();
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed.schemaVersion !== SCHEMA_VERSION) return;
+      const data = validateData(parsed);
+      if (JSON.stringify(data) !== JSON.stringify(this.snapshot.data)) {
+        this.snapshot = { ...this.snapshot, data, recovery: false, hasBackup: !!this.storage?.getItem(BACKUP_KEY) }; this.emit();
       }
-    } catch { this.snapshot = { ...this.snapshot, warning: '其他页面的存储更新无法读取，当前显示仍保留。请导出备份后检查。' }; this.emit(); }
+    } catch { this.snapshot = { ...this.snapshot, warning: '本地数据暂时无法读取，当前内容仍保留。请导出备份后检查。' }; this.emit(); }
   };
-  commit(recipe: (draft: AppData) => void, options: CommitOptions = {}): Promise<void> {
+  commit<T>(recipe: (draft: AppData) => T, options: CommitOptions = {}): Promise<T> {
     const run = async () => {
-      let current = this.snapshot.data;
+      if (this.snapshot.recovery && !options.allowRecovery) throw new Error('请先保留旧数据备份，再手动校正时间表或导入有效备份。');
+      let current = this.snapshot.data, raw: string | null = null;
       if (!this.memoryOnly) {
         try {
-          const raw = this.storage?.getItem(STORAGE_KEY);
-          if (raw) { try { current = migrateData(JSON.parse(raw)); } catch { /* Keep recovered state. */ } }
-        } catch { this.memoryOnly = true; }
+          raw = this.storage?.getItem(STORAGE_KEY) || null;
+          if (raw && !this.snapshot.recovery) current = validateData(JSON.parse(raw));
+        } catch { if (!this.snapshot.recovery) throw new Error('已有记录无法读取，本次修改没有覆盖它。请先恢复备份。'); }
       }
       if (options.expectedRevision !== undefined && current.revision !== options.expectedRevision) {
-        this.refresh(); throw new Error('数据已在另一个页面中更新。请关闭编辑并重新打开，避免覆盖新的修改。');
+        this.refresh(); throw new Error('另一个页面已修改数据。请重新打开编辑，保留最新的安排。');
       }
-      const draft = structuredClone(current); recipe(draft);
+      const draft = structuredClone(current), result = recipe(draft);
       draft.revision = current.revision + 1; draft.updatedAt = Date.now();
       const next = validateData(draft);
-      let warning = this.snapshot.warning;
-      let hasBackup = this.snapshot.hasBackup;
+      let warning = this.snapshot.warning, hasBackup = this.snapshot.hasBackup;
       try {
-        if (!this.storage || this.memoryOnly) throw new Error('unavailable');
-        if (options.backup) { this.storage.setItem(BACKUP_KEY, JSON.stringify(current)); hasBackup = true; }
+        if (!this.storage || this.memoryOnly) throw new Error();
+        if (options.backup || this.snapshot.recovery) {
+          this.storage.setItem(BACKUP_KEY, this.snapshot.recovery && raw ? raw : JSON.stringify(current)); hasBackup = true;
+          if (this.snapshot.recovery && raw && !this.storage.getItem(LEGACY_KEY)) this.storage.setItem(LEGACY_KEY, raw);
+        }
         this.storage.setItem(STORAGE_KEY, JSON.stringify(next));
       } catch {
-        if (options.backup) throw new Error('本地备份未能安全写入，本次覆盖未执行。请先导出当前数据，再检查浏览器存储空间。');
-        if (options.requirePersistence) throw new Error('本地存储无法写入，清除未执行。请通过浏览器的网站数据设置清除。');
-        this.memoryOnly = true; warning = '本地保存失败。当前更改仅在此页面保留，请立即导出备份，避免关闭后丢失。';
+        if (options.backup || this.snapshot.recovery) throw new Error('覆盖前的本地备份未能写入，操作尚未执行。请先导出数据并检查存储空间。');
+        this.memoryOnly = true; warning = '本地保存暂不可用。当前修改仅在此页面保留，请在高级选项导出备份。';
       }
-      this.snapshot = { data: next, warning, hasBackup }; this.emit();
+      this.snapshot = { ...this.snapshot, data: next, warning: this.snapshot.recovery ? '' : warning, hasBackup, recovery: false }; this.emit();
+      return result;
     };
-    const locked = () => typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('relative-clock-write', run) : run();
+    const locked = () => typeof navigator !== 'undefined' && navigator.locks ? navigator.locks.request('relative-clock-v2-write', run) : Promise.resolve().then(run);
     const result = this.queue.then(locked, locked); this.queue = result.catch(() => {}); return result;
   }
-  replace(data: AppData, expectedRevision: number): Promise<void> {
-    const valid = validateData(data);
-    return this.commit(draft => Object.assign(draft, valid), { backup: true, expectedRevision });
+  replace(data: AppData, revision: number): Promise<void> {
+    const next = validateData(data);
+    return this.commit(draft => { Object.assign(draft, next); }, { backup: true, expectedRevision: revision, allowRecovery: true });
   }
-  async restoreBackup(expectedRevision = this.snapshot.data.revision): Promise<void> {
+  async restoreBackup(revision: number): Promise<void> {
     const raw = this.storage?.getItem(BACKUP_KEY);
     if (!raw) throw new Error('没有可恢复的本地备份。');
-    const backup = migrateData(JSON.parse(raw));
-    await this.replace(backup, expectedRevision);
-  }
-  async clearAll(expectedRevision: number): Promise<void> {
-    // Clear is intentionally destructive; the UI requires a separate explicit confirmation.
-    await this.commit(draft => Object.assign(draft, createDefaults()), { expectedRevision, requirePersistence: true });
-    try {
-      for (const key of [BACKUP_KEY, 'relative-clock.damaged', 'relative-clock.last-seen']) this.storage?.removeItem(key);
-      this.snapshot = { ...this.snapshot, hasBackup: false, warning: '' }; this.emit();
-    } catch { throw new Error('主要记录已清除，但备份未能删除，请检查浏览器的网站数据设置。'); }
+    await this.replace(migrateData(JSON.parse(raw)), revision);
   }
 }
-export function browserStorage(): Storage | null {
-  try { return window.localStorage; } catch { return null; }
-}
+export function browserStorage(): Storage | null { try { return localStorage; } catch { return null; } }

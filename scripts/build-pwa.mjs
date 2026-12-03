@@ -4,8 +4,8 @@ import { join } from 'node:path';
 const base = process.env.BASE_PATH || '/';
 if (!/^\/(?:[^?#\\]*\/)?$/.test(base) || base.includes('..')) throw new Error('BASE_PATH 必须是以 / 开头和结尾的站点子路径。');
 await writeFile('dist/manifest.webmanifest', JSON.stringify({
-  id: base, name: '相对时钟 · Relative Clock', short_name: '相对时钟', description: '什么时候起床，什么时候开始新的一天。',
-  lang: 'zh-CN', start_url: base, scope: base, display: 'standalone', background_color: '#f7f8fa', theme_color: '#397b62',
+  id: base, name: '相对时钟 · Relative Clock', short_name: '相对时钟', description: '从 07:00 开始，按自己的时间生活。',
+  lang: 'zh-CN', start_url: base, scope: base, display: 'standalone', background_color: '#F7F7F2', theme_color: '#748E63',
   icons: [{ src: `${base}icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `${base}icons/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
 }, null, 2));
 async function files(dir) {
