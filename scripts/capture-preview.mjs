@@ -25,6 +25,7 @@ try {
       await page.getByRole('button',{name:'设置',exact:true}).click(); await page.getByRole('button',{name:'编辑时间表',exact:true}).click();
       await page.getByRole('button',{name:'全部不设时间',exact:true}).click(); await page.getByRole('button',{name:'完成编辑',exact:true}).click(); await page.getByTestId('personal-clock').waitFor();
       await page.getByRole('button',{name:'开始新的一天',exact:true}).click(); await page.getByRole('dialog').getByRole('button',{name:'开始',exact:true}).click(); await page.getByRole('dialog').waitFor({state:'detached'});
+      await page.evaluate(async()=>{await Promise.allSettled(document.getAnimations().map(animation=>animation.finished));});
       await page.screenshot({path:'docs/preview-task-only.png',fullPage:true});
     }
     await context.close();
