@@ -1,10 +1,10 @@
-# V2.2 私有 GitHub 自动同步
+# 原 GitHub 同步方式（V2.3 可选）
 
 ## 选择与费用
 
 使用现有 Mark-creator1 账号的独立私有仓库 `relative-clock-data`，由每台设备的 fine-grained PAT 通过 GitHub REST Contents API 读写 `relative-clock-sync.json`。GitHub Free 包含私有仓库；普通 API 请求受限流约束，不启用计费资源。数据仓库不用 Pages、Actions、Codespaces、Packages、LFS 或付费服务。公开应用仓库 `relative-clock` 继续用原来的 GitHub Pages。
 
-这是比 Workers + 数据库更少配置的方案，无需新注册服务或额外后端。未选 secret gist：它是链接保密而非真正的私有仓库。Cloudflare 草稿和测试保留作维护参考，不由正式入口加载，不需配置 VITE_SYNC_URL。
+默认推荐已部署的 Cloudflare 私密码同步，普通使用者无需按照本文配置 Token。原 GitHub 方式保留在“跨设备同步 → 其他连接方式 → GitHub 同步（原方式）”，适合自行管理私有仓库的维护者；两种方式在当前设备互斥。未选 secret gist：它是链接保密而非真正的私有仓库。
 
 官方依据：[GitHub Free](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)、[fine-grained PAT](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)、[Contents API 与 SHA 条件更新](https://docs.github.com/en/rest/repos/contents?apiVersion=2022-11-28)、[浏览器 CORS 支持](https://docs.github.com/en/rest/using-the-rest-api/using-cors-and-jsonp-to-make-cross-origin-requests)、[API 限流](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)。
 

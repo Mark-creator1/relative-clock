@@ -1,8 +1,8 @@
-# V2.2 维护约定
+# V2.3 维护约定
 
 ## 范围与结构
 
-前端运行时只有 React，沿用 TypeScript、Vite、原生 CSS、LocalStorage 和静态 PWA。V2.2 增加可选 GitHub 私有仓库同步，没有动画库、应用账号或第三方统计。首页视觉由提示词规定的暖白、鼠尾草绿、轻字体和列表组成；同步入口及状态直接显示在设置页，不引入模板、统计、倒计时或底部导航。
+前端运行时只有 React，沿用 TypeScript、Vite、原生 CSS、LocalStorage 和静态 PWA。V2.3 默认提供 Cloudflare 私密码加密同步，并保留可选 GitHub 私有仓库同步，没有动画库、应用账号或第三方统计。首页视觉由提示词规定的暖白、鼠尾草绿、轻字体和列表组成；同步入口及状态直接显示在设置页，不引入模板、统计、倒计时或底部导航。
 
 | 文件 | 责任 |
 | --- | --- |
@@ -17,12 +17,13 @@
 | `sync/github-protocol.ts` | 完整备份快照、时间/设备标识、祖先关系、多版本保留 |
 | `sync/github.ts` | 固定 GitHub API、私有性验证、Contents SHA 条件更新、安全错误 |
 | `sync/github-engine.ts` | 本地队列、覆盖快照、冲突选择、前台生命周期与退避 |
-| `components/SyncPanel.tsx` | 本机 Token 配置、状态、断开、版本选择与恢复 |
-| `sync/{protocol,crypto,engine,config}.ts`、`sync-server/` | 原工作区 Cloudflare 草稿，正式入口不加载，保留其独立测试 |
+| `components/SyncPanel.tsx` | 默认私密码连接、邀请预览、状态及断开；原 GitHub 入口 |
+| `components/GitHubSyncPanel.tsx` | 原 GitHub Token 配置、冲突选择及恢复 |
+| `sync/{protocol,crypto,engine,config}.ts`、`sync-server/` | Cloudflare 端到端加密、逐项完成合并、离线队列和 D1 原子更新 |
 
 ## 数据和迁移
 
-应用 V2.2.0，应用结构版本仍为 3，向后兼容增加 templates / wakeHistory（缺省为空）；GitHub 同步协议为 1。这些版本不是同一个概念。
+应用 V2.3.0，应用结构版本仍为 3，向后兼容增加 templates / wakeHistory（缺省为空）；GitHub 与 Cloudflare 同步协议各为 1。这些版本不是同一个概念。
 
 | key | 内容 |
 | --- | --- |
@@ -31,6 +32,8 @@
 | `relative-clock.before-v2` | 第一次升级前的完整原文 |
 | `relative-clock.state` | V1 原入口，只读取迁移，不删除、不写回 |
 | `relative-clock.last-seen` | 设备调时检查点，无任务统计 |
+| `relative-clock.sync.v1` | 私密码、共享逻辑文档与最后应用快照；不进入普通导出 |
+| `relative-clock.sync-backup.v1` | 采用远端时间表前保留的本机备份 |
 | `relative-clock.github.credentials.v1` | owner/repo/Token，仅本设备，不进入备份、日志或构建 |
 | `relative-clock.github.state.v1` | 上次基线、待发版本、观测状态、冲突候选、上次成功时间 |
 | `relative-clock.github.device.v1` | 固定本设备随机 ID，不含密钥 |

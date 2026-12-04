@@ -55,7 +55,7 @@ export class SyncEngine {
     return pair;
   }
   private save(pair: Pairing) { if (!this.storage) throw new Error('本机存储不可用，暂时不能连接同步。'); const raw = JSON.stringify(pair); if (this.storage.getItem(SYNC_KEY) !== raw) this.storage.setItem(SYNC_KEY, raw); }
-  code() { return this.pairing()?.code || ''; }
+  code() { try { return this.pairing()?.code || ''; } catch { return ''; } }
   conflictBackup() { return this.storage?.getItem(CONFLICT_KEY) || ''; }
   async inspect(input: string) {
     if (!this.transport) throw new Error('同步服务尚未配置。');
@@ -65,16 +65,22 @@ export class SyncEngine {
   }
   async connect(input: string) {
     if (!this.transport) throw new Error('同步服务尚未配置。');
+    if (this.pairing()?.code === normalizeCode(input)) { await this.sync(); return; }
+    const generation = ++this.generation;
     const code = normalizeCode(input), keys = await deriveKeys(code), cloud = await this.transport.read(keys.token);
     const remote = cloud.envelope ? await decrypt(cloud.envelope, keys.key) : null;
+    const check = () => { if (generation !== this.generation) throw new Error('连接已取消，本机数据保留。'); };
+    check();
     const actor = crypto.randomUUID();
     // This commit shares the app write lock with task edits and other tabs.
     let doc: SyncDocument;
     await this.store.commit(draft => {
+      check();
       doc = remote || fromData(draft, actor);
       Object.assign(draft, applyDocument(draft, doc));
-    }, { backup: true, origin: 'sync', afterPersist: next => this.save({ code, actor, doc, observed: next }) });
-    this.generation++; this.update({ connected: true, error: false, message: '正在连接…' });
+    }, { backup: true, origin: 'sync', afterPersist: next => { check(); this.save({ code, actor, doc, observed: next }); } });
+    this.update({ connected: true, error: false, message: '正在连接…' });
+    await this.working; check();
     await this.sync();
   }
   disconnect() {

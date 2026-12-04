@@ -136,4 +136,25 @@ describe('sync engine integration', () => {
     expect(b.engine.getSnapshot().error).toBe(true); expect(b.store.getSnapshot().data).toEqual(previous);
     b.storage.failKey = ''; await b.engine.sync(); expect(b.store.getSnapshot().data.day.completedTaskIds).toHaveLength(1);
   });
+  it('retains legacy template archives and recent wake history across devices', async () => {
+    const cloud = new Cloud(), a = device(cloud), b = device(cloud); const now = Date.now();
+    await a.store.commit(d => { d.templates = [{ id: 'old-template', name: '原有模板', tasks: [], createdAt: now, updatedAt: now }]; startDay(d); });
+    await a.engine.connect(code); await b.engine.connect(code);
+    expect(b.store.getSnapshot().data.templates).toEqual(a.store.getSnapshot().data.templates);
+    expect(b.store.getSnapshot().data.wakeHistory).toEqual(a.store.getSnapshot().data.wakeHistory);
+  });
+  it('disconnect during pairing cannot recreate the connection or replace local data', async () => {
+    let release!: (record: CloudRecord) => void, entered!: () => void;
+    const ready = new Promise<void>(resolve => { entered = resolve; });
+    const cloud: Transport = { read: async () => { entered(); return new Promise<CloudRecord>(resolve => { release = resolve; }); }, write: async () => true };
+    const a = device(cloud), before = a.store.getSnapshot().data, pending = a.engine.connect(code);
+    await ready; a.engine.disconnect(); release({ revision: 0, envelope: null }); await expect(pending).rejects.toThrow('取消');
+    expect(a.storage.getItem(SYNC_KEY)).toBeNull(); expect(a.store.getSnapshot().data).toEqual(before);
+  });
+  it('reopening the same invitation preserves unsent offline edits', async () => {
+    const cloud = new Cloud(), a = device(cloud); await a.engine.connect(code); cloud.offline = true;
+    await a.store.commit(d => { setCompleted(d, d.day.id, d.tasks[0].id, true); });
+    await a.engine.connect(code); expect(a.store.getSnapshot().data.day.completedTaskIds).toHaveLength(1);
+    cloud.offline = false; await a.engine.sync(); expect(a.store.getSnapshot().data.day.completedTaskIds).toHaveLength(1);
+  });
 });

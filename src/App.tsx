@@ -11,8 +11,11 @@ import { SettingsPage } from './components/SettingsPage';
 import { ScheduleEditor } from './components/ScheduleEditor';
 import { SyncPanel } from './components/SyncPanel';
 import { GitHubSyncEngine } from './sync/github-engine';
+import { HttpTransport, SyncEngine } from './sync/engine';
+import { SYNC_ENDPOINT } from './sync/config';
 const store = new DataStore(browserStorage());
-const sync = new GitHubSyncEngine(store, browserStorage());
+const legacySync = new GitHubSyncEngine(store, browserStorage());
+const sync = new SyncEngine(store, browserStorage(), SYNC_ENDPOINT ? new HttpTransport(SYNC_ENDPOINT) : null);
 type Page = 'home' | 'settings' | 'editor';
 type Dialog = null | { kind: 'new-day'; dayId: string } | { kind: 'wake'; revision: number; day: AppData['day'] } | { kind: 'import'; data: AppData; revision: number } | { kind: 'restore'; revision: number };
 interface Pending { dayId: string; completed: boolean; token: number }
@@ -38,6 +41,7 @@ function ConfirmDialog({ title, children, onClose, onConfirm, label = '确认', 
   return <Modal title={title} onClose={onClose} sunrise={sunrise}>{children}{error && <p className="form-error" role="alert">{error}</p>}<div className="modal-actions"><button className="solid-button" disabled={busy} onClick={() => { setBusy(true); void onConfirm().then(onClose).catch(error => { setError(error.message); setBusy(false); }); }}>{busy ? '正在处理…' : label}</button><button className="quiet-button" disabled={busy} onClick={onClose}>取消</button></div></Modal>;
 }
 export default function App() {
+  const [invite, setInvite] = useState(() => location.hash.startsWith('#sync=') ? location.hash.slice(6) : '');
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot), { data } = snapshot;
   const [page, setPage] = useState<Page>('home'), [dialog, setDialog] = useState<Dialog>(null), [error, setError] = useState('');
   const [editor, setEditor] = useState<{ tasks: Task[]; rest: RestPlan; anchor: number; revision: number } | null>(null);
@@ -46,7 +50,12 @@ export default function App() {
   const token = useRef(0), timers = useRef(new Set<ReturnType<typeof setTimeout>>()), fileInput = useRef<HTMLInputElement>(null);
   const [feedback] = useState(() => new CompletionFeedback()); const reducedMotion = useReducedMotion(), pwa = usePwa();
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() => data.settings.theme === 'dark' || (data.settings.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
-  useEffect(() => sync.start(), []);
+  useEffect(() => { const a = sync.start(), b = legacySync.start(); return () => { a(); b(); }; }, []);
+  useEffect(() => { if (invite) { setPage('settings'); history.replaceState(null, '', location.pathname + location.search); } }, [invite]);
+  useEffect(() => {
+    const receive = () => { if (location.hash.startsWith('#sync=')) setInvite(location.hash.slice(6)); };
+    window.addEventListener('hashchange', receive); return () => window.removeEventListener('hashchange', receive);
+  }, []);
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)');
     const apply = () => { const dark = data.settings.theme === 'dark' || (data.settings.theme === 'system' && media.matches); const theme = dark ? 'dark' : 'light'; setResolvedTheme(theme); document.documentElement.dataset.theme = theme; document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#151714' : '#F7F7F2'); };
@@ -108,7 +117,7 @@ export default function App() {
     {(error || snapshot.warning || pwa.error) && <div className="app-notice" role="alert"><span>{error || snapshot.warning || pwa.error}</span><div>{snapshot.recovery && <><button onClick={exportLegacy}>下载原数据</button><button onClick={edit}>手动校正</button></>}{!snapshot.recovery && <button className="icon-button" aria-label="关闭提示" onClick={() => { setError(''); store.dismissWarning(); }}><Icon name="close" size={17}/></button>}</div></div>}
     {pwa.waiting && <div className="update-notice">新版本已就绪<button disabled={page === 'editor' || !!dialog} onClick={pwa.applyUpdate}>更新</button></div>}
     {page === 'home' && <Home data={visibleData} onToggle={toggle} onStart={() => setDialog({ kind: 'new-day', dayId: data.day.id })} flashes={flashes} celebrationBurst={celebrationBurst} reducedMotion={reducedMotion} onCorrectWake={wake}/>}
-    {page === 'settings' && <SettingsPage data={data} onSetting={setting} onEdit={edit} onWake={wake} onExport={exportBackup} onImport={() => fileInput.current?.click()} onRestore={() => setDialog({ kind: 'restore', revision: data.revision })} onLegacy={exportLegacy} hasBackup={snapshot.hasBackup} hasLegacy={snapshot.hasLegacy || snapshot.recovery} pwa={pwa} syncPanel={<SyncPanel engine={sync}/>}/>}
+    {page === 'settings' && <SettingsPage data={data} onSetting={setting} onEdit={edit} onWake={wake} onExport={exportBackup} onImport={() => fileInput.current?.click()} onRestore={() => setDialog({ kind: 'restore', revision: data.revision })} onLegacy={exportLegacy} hasBackup={snapshot.hasBackup} hasLegacy={snapshot.hasLegacy || snapshot.recovery} pwa={pwa} syncPanel={<SyncPanel engine={sync} legacy={legacySync} invite={invite} onDismissInvite={() => setInvite('')}/>}/>}
     {page === 'editor' && editor && <ScheduleEditor key={editor.revision} tasks={editor.tasks} rest={editor.rest} anchor={editor.anchor} recovering={snapshot.recovery} onSave={async (tasks, rest) => { await store.commit(draft => replaceSchedule(draft, tasks, rest), { expectedRevision: editor.revision, allowRecovery: true, backup: true }); navigate('home'); }}/>}
     <input ref={fileInput} hidden type="file" accept=".json,application/json" aria-label="选择 JSON 备份" onChange={event => { void importFile(event.target.files?.[0]); event.target.value = ''; }}/>
     {dialog?.kind === 'new-day' && <ConfirmDialog title="新的一天" sunrise label="开始" onClose={close} onConfirm={async () => { await store.commit(draft => { if (draft.day.id !== dialog.dayId) throw new Error('另一个页面已开始新的一天，请重新查看。'); startDay(draft); }, { backup: true }); navigate('home'); }}><p className="modal-copy">个人时间将重置为 <strong>{formatClock(data.settings.personalStartMinutes)}</strong>，<br/>任务勾选状态将清空。</p></ConfirmDialog>}

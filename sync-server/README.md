@@ -1,8 +1,8 @@
-> 这是工作区保留的 Cloudflare 实验草稿，V2.2 正式应用不加载它。当前免费同步方案和设置步骤请见 [docs/SYNC.md](../docs/SYNC.md)，不需要部署以下服务。
-
-# 私密同步服务
+# 私密同步服务（V2.3）
 
 GitHub Pages 继续提供原网页；本目录的 Cloudflare Worker 只提供 `/sync`。每个部署只有一个共享空间。只有持有私密码派生认证令牌的客户端可读写，服务端无法从该令牌推导加密密钥。
+
+正式接口：`https://relative-clock-sync.mark-relative-clock-40d11.workers.dev/sync`。该地址公开，所有读写仍须私密码派生的认证令牌。邀请文件与实际部署配置不进入公开仓库。
 
 ## 首次部署
 

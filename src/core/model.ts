@@ -1,6 +1,6 @@
 import { intervalDuration, mod, validateSchedule } from './time.ts';
 export const SCHEMA_VERSION = 3 as const;
-export const APP_VERSION = '2.2.0';
+export const APP_VERSION = '2.3.0';
 export const MAX_BACKUP_BYTES = 8_000_000;
 export const STORAGE_KEY = 'relative-clock.state.v2';
 export const LEGACY_STORAGE_KEY = 'relative-clock.state';

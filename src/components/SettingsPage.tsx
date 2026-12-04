@@ -29,7 +29,7 @@ export function SettingsPage({ data, onSetting, onEdit, onWake, onExport, onImpo
       <h2 className="advanced-label">数据备份与恢复</h2><div className="backup-actions"><button onClick={onExport}><Icon name="download" size={18}/>导出备份</button><button onClick={onImport}><Icon name="upload" size={18}/>导入备份</button></div>
       {hasBackup && <button className="plain-link" onClick={onRestore}>恢复上次覆盖前的数据</button>}
       {hasLegacy && <button className="plain-link" onClick={onLegacy}>下载升级前的原始数据</button>}
-      <p className="privacy-note">数据优先保存在本机。连接后通过 HTTPS 同步到你的私有 GitHub 仓库。清除网站数据会移除本设备的 Token 和恢复快照，请保留外部备份。</p>
+      <p className="privacy-note">数据优先保存在本机。私密码同步在云端只保存加密内容。清除网站数据会移除本设备的连接，请保留邀请链接与外部备份。</p>
       <div className="version-row"><span>相对时钟</span><span>V{APP_VERSION}</span></div><p className="cache-status">{pwa.ready ? '离线缓存已就绪' : import.meta.env.DEV ? '开发预览，离线需使用生产版本' : '正在准备离线缓存'}</p>
       {pwa.waiting && <button className="plain-link" onClick={pwa.applyUpdate}>更新到最新版本</button>}
     </div></details>

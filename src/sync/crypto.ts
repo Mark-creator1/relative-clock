@@ -21,7 +21,9 @@ export async function encrypt(doc: SyncDocument, key: CryptoKey): Promise<Envelo
   const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad }, key, encoder.encode(JSON.stringify(doc))));
   // Chunk conversion avoids overflowing the JS argument stack for large schedules.
   let binary = ''; for (let i = 0; i < encrypted.length; i += 8192) binary += String.fromCharCode(...encrypted.subarray(i, i + 8192));
-  return { version: 1, iv: encode(iv), ciphertext: btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '') };
+  const ciphertext = btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  if (ciphertext.length > 500_000) throw new Error('共享内容超过同步大小限制，请先导出备份并精简旧模板。当前数据仍保留在本机。');
+  return { version: 1, iv: encode(iv), ciphertext };
 }
 export async function decrypt(envelope: Envelope, key: CryptoKey): Promise<SyncDocument> {
   try {
