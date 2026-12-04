@@ -16,3 +16,13 @@ relative-clock-before-v2*.json
 # Local sync configuration and remote data never belong in the public app repository
 .env.*
 relative-clock-sync.json
+
+# Native builds and local signing never enter the public source archive.
+native/.build/
+native/.swiftpm/
+native/.derivedData/
+native/Config/Signing.local.xcconfig
+**/xcuserdata/
+*.xcarchive/
+*.xcresult/
+native/**/__pycache__/

@@ -1,0 +1,820 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		0B7605C1DB8E4736640550CB = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Shared/ClockAnchor.swift;
+			sourceTree = "<group>";
+		};
+		4F2DC9D15A49799DFA89D522 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Shared/ClockStore.swift;
+			sourceTree = "<group>";
+		};
+		BC538AB89234B4F0EC74AAEA = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Shared/EncryptedClockClient.swift;
+			sourceTree = "<group>";
+		};
+		DFC452151D726C5B8E6CDE82 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Shared/TimelinePlan.swift;
+			sourceTree = "<group>";
+		};
+		BF8ACFD8B2583E8B40B91388 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = App/ClockAppModel.swift;
+			sourceTree = "<group>";
+		};
+		0C55E33B6CD397737618C46C = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = App/OriginalClockWebView.swift;
+			sourceTree = "<group>";
+		};
+		A0D50C98CC7D978E289B6A6B = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = App/RelativeClockApp.swift;
+			sourceTree = "<group>";
+		};
+		0CB2E3F0D4D7514ED9478A31 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Widget/ClockFace.swift;
+			sourceTree = "<group>";
+		};
+		D4092B398BCE0A77E077C4D7 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Widget/RelativeClockWidget.swift;
+			sourceTree = "<group>";
+		};
+		120423DBB0FA47E1CF13983C = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = Config/Signing.xcconfig;
+			sourceTree = "<group>";
+		};
+		6F06AA38AE86764D6D6E32A1 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.app-extension;
+			includeInIndex = 0;
+			path = RelativeClockWidget.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		19F53757D420D4185319D6A1 = {
+			isa = PBXBuildFile;
+			fileRef = 0B7605C1DB8E4736640550CB;
+		};
+		B526A7102BBCAFA79F57CE2D = {
+			isa = PBXBuildFile;
+			fileRef = 4F2DC9D15A49799DFA89D522;
+		};
+		82469FDFE39E723BFC9DCB55 = {
+			isa = PBXBuildFile;
+			fileRef = BC538AB89234B4F0EC74AAEA;
+		};
+		1901C100EDDC50C5D526BC0B = {
+			isa = PBXBuildFile;
+			fileRef = DFC452151D726C5B8E6CDE82;
+		};
+		B4B71FFA5D33F123F77DEC37 = {
+			isa = PBXBuildFile;
+			fileRef = 0CB2E3F0D4D7514ED9478A31;
+		};
+		C4E8A095050337934A982519 = {
+			isa = PBXBuildFile;
+			fileRef = D4092B398BCE0A77E077C4D7;
+		};
+		28AA02DCFA105CC338B5954C = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				19F53757D420D4185319D6A1,
+				B526A7102BBCAFA79F57CE2D,
+				82469FDFE39E723BFC9DCB55,
+				1901C100EDDC50C5D526BC0B,
+				B4B71FFA5D33F123F77DEC37,
+				C4E8A095050337934A982519,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DBFA1C2ACC2D8F1AC7CD68D2 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2302389E923158DE4A735867 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4271E4B1C0FACDF0AF232271 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 120423DBB0FA47E1CF13983C;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				PRODUCT_NAME = RelativeClockWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).native.widgets";
+				INFOPLIST_FILE = Config/Widget.plist;
+				CODE_SIGN_ENTITLEMENTS = Config/iOS.entitlements;
+				SKIP_INSTALL = YES;
+				SDKROOT = iphoneos;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTS_MACCATALYST = NO;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SWIFT_OPTIMIZATION_LEVEL = -Onone;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			};
+			name = Debug;
+		};
+		3EF5302AC0CBB9B3766697A8 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 120423DBB0FA47E1CF13983C;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				PRODUCT_NAME = RelativeClockWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).native.widgets";
+				INFOPLIST_FILE = Config/Widget.plist;
+				CODE_SIGN_ENTITLEMENTS = Config/iOS.entitlements;
+				SKIP_INSTALL = YES;
+				SDKROOT = iphoneos;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTS_MACCATALYST = NO;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SWIFT_OPTIMIZATION_LEVEL = -O;
+				DEBUG_INFORMATION_FORMAT = dwarf-with-dsym;
+			};
+			name = Release;
+		};
+		6166E70857E20C851FC1EEC4 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4271E4B1C0FACDF0AF232271,
+				3EF5302AC0CBB9B3766697A8,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0882DB6A5308F35A732AF66A = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6166E70857E20C851FC1EEC4;
+			buildPhases = (
+				28AA02DCFA105CC338B5954C,
+				DBFA1C2ACC2D8F1AC7CD68D2,
+				2302389E923158DE4A735867,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RelativeClockiOSWidget;
+			productName = RelativeClockWidget;
+			productReference = 6F06AA38AE86764D6D6E32A1;
+			productType = com.apple.product-type.app-extension;
+		};
+		E3F04C5C5FB413D84BEC0240 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = RelativeClock.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		C55431A391B9D8EE3D31D981 = {
+			isa = PBXBuildFile;
+			fileRef = 0B7605C1DB8E4736640550CB;
+		};
+		C7AE83B7F828DE19F675C8BD = {
+			isa = PBXBuildFile;
+			fileRef = 4F2DC9D15A49799DFA89D522;
+		};
+		B15B392DBC88CE1DBB372F3E = {
+			isa = PBXBuildFile;
+			fileRef = BC538AB89234B4F0EC74AAEA;
+		};
+		01574399202C017F03D91960 = {
+			isa = PBXBuildFile;
+			fileRef = DFC452151D726C5B8E6CDE82;
+		};
+		A29EEBDBA792DF955C762B6E = {
+			isa = PBXBuildFile;
+			fileRef = BF8ACFD8B2583E8B40B91388;
+		};
+		815529294534ED450E72D16D = {
+			isa = PBXBuildFile;
+			fileRef = 0C55E33B6CD397737618C46C;
+		};
+		148A011019DE5D579A3F059D = {
+			isa = PBXBuildFile;
+			fileRef = A0D50C98CC7D978E289B6A6B;
+		};
+		B65F0C3BBB8941F03AD3C1C6 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C55431A391B9D8EE3D31D981,
+				C7AE83B7F828DE19F675C8BD,
+				B15B392DBC88CE1DBB372F3E,
+				01574399202C017F03D91960,
+				A29EEBDBA792DF955C762B6E,
+				815529294534ED450E72D16D,
+				148A011019DE5D579A3F059D,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6C60F7A626EA9C3745A3534 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DB8F1FEA1E7ACC7541510E0B = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F352070FFF47F56B426A3293 = {
+			isa = PBXBuildFile;
+			fileRef = 6F06AA38AE86764D6D6E32A1;
+			settings = {
+				ATTRIBUTES = (
+					RemoveHeadersOnCopy,
+				);
+			};
+		};
+		18630B12BC1072FF3BF89194 = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F352070FFF47F56B426A3293,
+			);
+			name = "Embed Widget Extension";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D92028D8DEDB9D113B069A92 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0;
+			proxyType = 1;
+			remoteGlobalIDString = 0882DB6A5308F35A732AF66A;
+			remoteInfo = RelativeClockiOSWidget;
+		};
+		7CA881C1AD06B4C1126FD133 = {
+			isa = PBXTargetDependency;
+			target = 0882DB6A5308F35A732AF66A;
+			targetProxy = D92028D8DEDB9D113B069A92;
+		};
+		8E3808F31B09FC535DD59D8E = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 120423DBB0FA47E1CF13983C;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				PRODUCT_NAME = RelativeClock;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).native";
+				INFOPLIST_FILE = Config/App.plist;
+				CODE_SIGN_ENTITLEMENTS = Config/iOS.entitlements;
+				SKIP_INSTALL = NO;
+				SDKROOT = iphoneos;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OPTIMIZATION_LEVEL = -Onone;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			};
+			name = Debug;
+		};
+		3445360C4568C7AD2CEAE267 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 120423DBB0FA47E1CF13983C;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				PRODUCT_NAME = RelativeClock;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).native";
+				INFOPLIST_FILE = Config/App.plist;
+				CODE_SIGN_ENTITLEMENTS = Config/iOS.entitlements;
+				SKIP_INSTALL = NO;
+				SDKROOT = iphoneos;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_OPTIMIZATION_LEVEL = -O;
+				DEBUG_INFORMATION_FORMAT = dwarf-with-dsym;
+			};
+			name = Release;
+		};
+		0803D0DDF37901CD4177012A = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8E3808F31B09FC535DD59D8E,
+				3445360C4568C7AD2CEAE267,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E5C01BAC675844B1DB6E83D1 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0803D0DDF37901CD4177012A;
+			buildPhases = (
+				B65F0C3BBB8941F03AD3C1C6,
+				A6C60F7A626EA9C3745A3534,
+				DB8F1FEA1E7ACC7541510E0B,
+				18630B12BC1072FF3BF89194,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7CA881C1AD06B4C1126FD133,
+			);
+			name = RelativeClockiOS;
+			productName = RelativeClock;
+			productReference = E3F04C5C5FB413D84BEC0240;
+			productType = com.apple.product-type.application;
+		};
+		C1BBAE82620B7357DB2AF7D0 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.app-extension;
+			includeInIndex = 0;
+			path = RelativeClockWidget.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		77AC10BE6E2B688E4D4815DE = {
+			isa = PBXBuildFile;
+			fileRef = 0B7605C1DB8E4736640550CB;
+		};
+		7CA8CF9691BBCF89AD9C95D6 = {
+			isa = PBXBuildFile;
+			fileRef = 4F2DC9D15A49799DFA89D522;
+		};
+		B8A1A0411A6B868EA5D973A0 = {
+			isa = PBXBuildFile;
+			fileRef = BC538AB89234B4F0EC74AAEA;
+		};
+		395E3384D9C1B10CC5280914 = {
+			isa = PBXBuildFile;
+			fileRef = DFC452151D726C5B8E6CDE82;
+		};
+		40DB75DFEA82D8D4E7FDC6BC = {
+			isa = PBXBuildFile;
+			fileRef = 0CB2E3F0D4D7514ED9478A31;
+		};
+		48BAB3A2D3E4B625BFF9711E = {
+			isa = PBXBuildFile;
+			fileRef = D4092B398BCE0A77E077C4D7;
+		};
+		F30052B46A8DBF76A534AA72 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				77AC10BE6E2B688E4D4815DE,
+				7CA8CF9691BBCF89AD9C95D6,
+				B8A1A0411A6B868EA5D973A0,
+				395E3384D9C1B10CC5280914,
+				40DB75DFEA82D8D4E7FDC6BC,
+				48BAB3A2D3E4B625BFF9711E,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3DB261F88FE2317985F5D9E3 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0AA2D1B3D208CD668257A2E7 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6BCD41E28BD3245CA1DCE0CF = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 120423DBB0FA47E1CF13983C;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				PRODUCT_NAME = RelativeClockWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).native.widgets";
+				INFOPLIST_FILE = Config/Widget.plist;
+				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
+				SKIP_INSTALL = YES;
+				SDKROOT = macosx;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SWIFT_OPTIMIZATION_LEVEL = -Onone;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			};
+			name = Debug;
+		};
+		EF7DD8474B932FD09DB80E37 = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 120423DBB0FA47E1CF13983C;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				PRODUCT_NAME = RelativeClockWidget;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).native.widgets";
+				INFOPLIST_FILE = Config/Widget.plist;
+				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
+				SKIP_INSTALL = YES;
+				SDKROOT = macosx;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				SWIFT_OPTIMIZATION_LEVEL = -O;
+				DEBUG_INFORMATION_FORMAT = dwarf-with-dsym;
+			};
+			name = Release;
+		};
+		B9C380B6C04563EE5874EFC6 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6BCD41E28BD3245CA1DCE0CF,
+				EF7DD8474B932FD09DB80E37,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0B188CC1E682E8AD916B75F7 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B9C380B6C04563EE5874EFC6;
+			buildPhases = (
+				F30052B46A8DBF76A534AA72,
+				3DB261F88FE2317985F5D9E3,
+				0AA2D1B3D208CD668257A2E7,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RelativeClockMacWidget;
+			productName = RelativeClockWidget;
+			productReference = C1BBAE82620B7357DB2AF7D0;
+			productType = com.apple.product-type.app-extension;
+		};
+		787CA8AF513DF8A2AE8D5AD0 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = RelativeClock.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		0F1625885E15ACA437191546 = {
+			isa = PBXBuildFile;
+			fileRef = 0B7605C1DB8E4736640550CB;
+		};
+		B8CB6A44D8F121419CAE3AB5 = {
+			isa = PBXBuildFile;
+			fileRef = 4F2DC9D15A49799DFA89D522;
+		};
+		B1DA19D679087194416FF8A5 = {
+			isa = PBXBuildFile;
+			fileRef = BC538AB89234B4F0EC74AAEA;
+		};
+		ED1BFEEED2D23684D566E231 = {
+			isa = PBXBuildFile;
+			fileRef = DFC452151D726C5B8E6CDE82;
+		};
+		DCF6E0F89573C94F6329A619 = {
+			isa = PBXBuildFile;
+			fileRef = BF8ACFD8B2583E8B40B91388;
+		};
+		C0F1B3D7769570651F65EB66 = {
+			isa = PBXBuildFile;
+			fileRef = 0C55E33B6CD397737618C46C;
+		};
+		69C1EEA5DF8EDFB8A56E4D50 = {
+			isa = PBXBuildFile;
+			fileRef = A0D50C98CC7D978E289B6A6B;
+		};
+		31CAE6C67BEDB99198300729 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0F1625885E15ACA437191546,
+				B8CB6A44D8F121419CAE3AB5,
+				B1DA19D679087194416FF8A5,
+				ED1BFEEED2D23684D566E231,
+				DCF6E0F89573C94F6329A619,
+				C0F1B3D7769570651F65EB66,
+				69C1EEA5DF8EDFB8A56E4D50,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		38A75F2273D2E1B5E618FEDE = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A23072566AF335641D3E7B2E = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A5F77F251A0DB3307A9FC43 = {
+			isa = PBXBuildFile;
+			fileRef = C1BBAE82620B7357DB2AF7D0;
+			settings = {
+				ATTRIBUTES = (
+					RemoveHeadersOnCopy,
+				);
+			};
+		};
+		E6C96F73E22E72263E2419AD = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5A5F77F251A0DB3307A9FC43,
+			);
+			name = "Embed Widget Extension";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CCD9D6EF803EDE168350D885 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0;
+			proxyType = 1;
+			remoteGlobalIDString = 0B188CC1E682E8AD916B75F7;
+			remoteInfo = RelativeClockMacWidget;
+		};
+		6A5D3CA65F924F221E40C11A = {
+			isa = PBXTargetDependency;
+			target = 0B188CC1E682E8AD916B75F7;
+			targetProxy = CCD9D6EF803EDE168350D885;
+		};
+		5952E44FF16997EDE19D674F = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 120423DBB0FA47E1CF13983C;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				PRODUCT_NAME = RelativeClock;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).native";
+				INFOPLIST_FILE = Config/App.plist;
+				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
+				SKIP_INSTALL = NO;
+				SDKROOT = macosx;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				SWIFT_OPTIMIZATION_LEVEL = -Onone;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+			};
+			name = Debug;
+		};
+		EC2F57ED1A637F82F640C80A = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 120423DBB0FA47E1CF13983C;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_VERSION = 5.0;
+				CODE_SIGN_STYLE = Automatic;
+				MARKETING_VERSION = 1.0.0;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				PRODUCT_NAME = RelativeClock;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).native";
+				INFOPLIST_FILE = Config/App.plist;
+				CODE_SIGN_ENTITLEMENTS = Config/Mac.entitlements;
+				SKIP_INSTALL = NO;
+				SDKROOT = macosx;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @executable_path/../../../../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				SWIFT_OPTIMIZATION_LEVEL = -O;
+				DEBUG_INFORMATION_FORMAT = dwarf-with-dsym;
+			};
+			name = Release;
+		};
+		6796EADA7ABF2E9864324318 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5952E44FF16997EDE19D674F,
+				EC2F57ED1A637F82F640C80A,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9DAE0F2C3720DCF08DEBC75A = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6796EADA7ABF2E9864324318;
+			buildPhases = (
+				31CAE6C67BEDB99198300729,
+				38A75F2273D2E1B5E618FEDE,
+				A23072566AF335641D3E7B2E,
+				E6C96F73E22E72263E2419AD,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6A5D3CA65F924F221E40C11A,
+			);
+			name = RelativeClockMac;
+			productName = RelativeClock;
+			productReference = 787CA8AF513DF8A2AE8D5AD0;
+			productType = com.apple.product-type.application;
+		};
+		FBDC4F23F93125BBEEAE800C = {
+			isa = PBXGroup;
+			children = (
+				6F06AA38AE86764D6D6E32A1,
+				E3F04C5C5FB413D84BEC0240,
+				C1BBAE82620B7357DB2AF7D0,
+				787CA8AF513DF8A2AE8D5AD0,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B28B7AF69320201D1CF206EB = {
+			isa = PBXGroup;
+			children = (
+				0B7605C1DB8E4736640550CB,
+				4F2DC9D15A49799DFA89D522,
+				BC538AB89234B4F0EC74AAEA,
+				DFC452151D726C5B8E6CDE82,
+				BF8ACFD8B2583E8B40B91388,
+				0C55E33B6CD397737618C46C,
+				A0D50C98CC7D978E289B6A6B,
+				0CB2E3F0D4D7514ED9478A31,
+				D4092B398BCE0A77E077C4D7,
+				120423DBB0FA47E1CF13983C,
+				FBDC4F23F93125BBEEAE800C,
+			);
+			sourceTree = "<group>";
+		};
+		AA60E62D3E7BAEF305ADABEA = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+			};
+			name = Debug;
+		};
+		3D553B551D2688E2E7A15153 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+			};
+			name = Release;
+		};
+		6650A2B5E24FA7522CE6B81C = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA60E62D3E7BAEF305ADABEA,
+				3D553B551D2688E2E7A15153,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		98F54143AB4E86B28C3AFEE0 = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				BuildIndependentTargetsInParallel = YES;
+				TargetAttributes = {
+					0882DB6A5308F35A732AF66A = {
+						CreatedOnToolsVersion = 16.0;
+						SystemCapabilities = {
+							com.apple.Keychain = {
+								enabled = 1;
+							};
+						};
+					};
+					E5C01BAC675844B1DB6E83D1 = {
+						CreatedOnToolsVersion = 16.0;
+						SystemCapabilities = {
+							com.apple.Keychain = {
+								enabled = 1;
+							};
+						};
+					};
+					0B188CC1E682E8AD916B75F7 = {
+						CreatedOnToolsVersion = 16.0;
+						SystemCapabilities = {
+							com.apple.Keychain = {
+								enabled = 1;
+							};
+						};
+					};
+					9DAE0F2C3720DCF08DEBC75A = {
+						CreatedOnToolsVersion = 16.0;
+						SystemCapabilities = {
+							com.apple.Keychain = {
+								enabled = 1;
+							};
+						};
+					};
+				};
+			};
+			buildConfigurationList = 6650A2B5E24FA7522CE6B81C;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh-Hans;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				zh-Hans,
+				en,
+				Base,
+			);
+			mainGroup = B28B7AF69320201D1CF206EB;
+			productRefGroup = FBDC4F23F93125BBEEAE800C;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0882DB6A5308F35A732AF66A,
+				E5C01BAC675844B1DB6E83D1,
+				0B188CC1E682E8AD916B75F7,
+				9DAE0F2C3720DCF08DEBC75A,
+			);
+		};
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0;
+}

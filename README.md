@@ -2,6 +2,8 @@
 
 从 07:00 开始，按自己的时间生活。
 
+新增可选的 [iPhone 主屏幕与 Mac 桌面原生小组件](native/README.md)：只显示 HH:mm，复用现有加密同步，独立于网页运行。安装、免费签名续期和苹果后台刷新限制见链接中的说明；网页原有界面与功能不变。
+
 部署目标：[mark-creator1.github.io/relative-clock](https://mark-creator1.github.io/relative-clock/)。本次按 V2 提示词重建：首页、设置、时间表编辑，加一个新一天确认框。没有底部导航、模板编辑、倒计时、历史统计、评分或应用账号；旧模板与最近 30 次起床记录完整参与备份和同步。
 
 ![首页桌面布局，使用示例起床记录截图](docs/preview-desktop.png)

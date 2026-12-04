@@ -1,0 +1,6 @@
+// Optional local overrides: BUNDLE_PREFIX and DEVELOPMENT_TEAM.
+// Both app and widget must use the same Team and shared Keychain group.
+BUNDLE_PREFIX = com.markcreator.relativeclock
+SHARED_KEYCHAIN_SUFFIX = $(BUNDLE_PREFIX).shared
+DEVELOPMENT_TEAM =
+#include? "Signing.local.xcconfig"
